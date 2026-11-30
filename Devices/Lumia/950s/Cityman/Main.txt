@@ -44,6 +44,13 @@ InstallDevMenu
 	BcdEdit(efiBcdStore, "/set {{{devMenuGuid}}} device partition={efiEspRoot}");
 	BcdEdit(efiBcdStore, "/set {{{devMenuGuid}}} nointegritychecks on");
 	BcdEdit(efiBcdStore, "/displayorder {{{devMenuGuid}}} /addlast");
+
+	'Binding volume down at power-on to the Developer Menu'
+	BcdEdit(efiBcdStore, "/set {{bootmgr}} custom:54000003 {{{devMenuGuid}}}");
+	BcdEdit(efiBcdStore, "/set {{bootmgr}} customactions 0x1000050000001 0x54000003");
+	BcdEdit(efiBcdStore, "/set {{bootmgr}} processcustomactionsfirst yes");
+	BcdEdit(efiBcdStore, "/set {{{bcdWoa}}} recoverysequence {{{devMenuGuid}}}");
+	BcdEdit(efiBcdStore, "/set {{{bcdWoa}}} recoveryenabled no");
 }
 
 PrepareDisk
@@ -93,10 +100,11 @@ DeployWindows
 InstallBootShim
 {
 	'Downloading UEFI Loader (BootShim)'
-	Unzip(AzureDevOpsArtifact("LumiaWOA", "Boot Shim", 3, "UEFI Loader for 8992 and 8994"), "{packages}\UEFI Loader");
+	RemoveDirectory("{packages}\BootShim");
+	Unzip(GitHubLatestReleaseAsset("balcsida", "boot-shim", "BootShim.zip"), packages);
 
 	'Installing UEFI Loader'
-	Copy("{packages}\UEFI Loader\artifacts\UEFI Loader for 8992 and 8994\ARM\Debug\BootShim.efi", "{efiEspRoot}\EFI\Boot\BootShim.efi");
+	Copy("{packages}\BootShim\BootShim.efi", "{efiEspRoot}\EFI\Boot\BootShim.efi");
 }
 
 ConfigureBcd
@@ -111,18 +119,19 @@ ConfigureBcd
 	BcdEdit(efiBcdStore, "/set {{{bcdWoa}}} path \EFI\boot\BootShim.efi");
 	BcdEdit(efiBcdStore, "/set {{{bcdWoa}}} device partition={efiEspRoot}");
 	BcdEdit(efiBcdStore, "/set {{{bcdWoa}}} nointegritychecks on");
+	BcdEdit(efiBcdStore, "/set {{{bcdWoa}}} custom:26133703 on");
 	
 	BcdEdit(efiBcdStore, "/set {{{bcdWinMobile}}} path dummy");
 	BcdEdit(efiBcdStore, "/set {{{bcdWinMobile}}} description ""Dummy, please ignore""");
 	
-	BcdEdit(efiBcdStore, "/set {{bootmgr}} displaybootmenu on");
+	BcdEdit(efiBcdStore, "/set {{bootmgr}} displaybootmenu off");
 	BcdEdit(efiBcdStore, "/deletevalue {{bootmgr}} customactions");
 	BcdEdit(efiBcdStore, "/deletevalue {{bootmgr}} processcustomactionsfirst");
 	
 	BcdEdit(efiBcdStore, "/displayorder {{{bcdWoa}}}");
 	BcdEdit(efiBcdStore, "/displayorder {{{bcdWinMobile}}} /addlast");
 	BcdEdit(efiBcdStore, "/default {{{bcdWoa}}}");
-	BcdEdit(efiBcdStore, "/timeout 30");
+	BcdEdit(efiBcdStore, "/timeout 0");
 }
 
 AddDrivers
